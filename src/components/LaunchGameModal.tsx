@@ -11,6 +11,12 @@ import {
   buildGameLaunchArgs,
   generateOneClickGameLauncher,
 } from '../utils/scriptGenerator';
+import {
+  applyMobileTweaksViaShizuku,
+  getShizukuStatus,
+  launchAndroidPackage,
+  requestShizukuAuthorization,
+} from '../utils/shizukuBridge';
 
 interface LaunchGameModalProps {
   game: GameProfile | null;
@@ -134,6 +140,42 @@ export function LaunchGameModal({
       setTimeout(() => setCopiedCmd(false), 1800);
     } catch {
       setCopiedCmd(false);
+    }
+  };
+
+  const handleApplyAndLaunchMobile = async () => {
+    try {
+      const status = await getShizukuStatus();
+      if (!status.nativeAvailable) {
+        const launched = await launchAndroidPackage(game.identifier);
+        if (!launched) {
+          setLaunchedNotice('Abrí la app BoosterFire (.apk) en tu celular para optimizar y abrir directo con Shizuku.');
+        }
+        return;
+      }
+      if (!status.running) {
+        setLaunchedNotice('Shizuku no está iniciado. Abrí Shizuku e iniciá el servicio primero.');
+        return;
+      }
+      if (!status.authorized) {
+        const auth = await requestShizukuAuthorization();
+        if (!auth.authorized && !auth.granted) {
+          setLaunchedNotice('Autorizá BoosterFire en Shizuku para aplicar los ajustes al juego.');
+          return;
+        }
+      }
+      await applyMobileTweaksViaShizuku({
+        tweaks: tweaks.mobile,
+        processes,
+        cleanups,
+        cleanupAuthorized,
+        linkedGame: game,
+      });
+      setLaunchedNotice(`Listo: ajustes aplicados con Shizuku y abriendo ${game.name}.`);
+    } catch (err) {
+      setLaunchedNotice(
+        err instanceof Error ? err.message : 'No se pudo aplicar con Shizuku.',
+      );
     }
   };
 
@@ -282,53 +324,49 @@ export function LaunchGameModal({
           )}
 
           <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-800">
-            <button
-              type="button"
-              onClick={handleCopyCommand}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-700 bg-slate-800/70 hover:bg-slate-800 text-xs font-medium text-slate-100 transition-colors whitespace-nowrap"
-            >
-              {copiedCmd ? (
-                <Check className="w-3.5 h-3.5 text-emerald-400" />
-              ) : (
-                <Copy className="w-3.5 h-3.5" />
-              )}
-              <span>
-                {copiedCmd
-                  ? 'Comando copiado'
-                  : game.platform === 'pc'
-                    ? 'Copiar comando (Win + R)'
-                    : 'Copiar comando ADB'}
-              </span>
-            </button>
-
-            <div className="flex flex-wrap items-center gap-2.5">
-              {game.platform === 'mobile' && (
-                <a
-                  href={androidIntentHref}
-                  onClick={() =>
-                    setLaunchedNotice(
-                      `Intentando abrir ${game.identifier} en tu Android. Para aplicar también el cambio de resolución y downscale, ejecutá el lanzador ADB/Shizuku.`,
-                    )
-                  }
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-emerald-500/40 bg-emerald-600/20 hover:bg-emerald-600/30 text-xs font-medium text-emerald-300 transition-colors whitespace-nowrap"
-                >
-                  <ExternalLink className="w-3.5 h-3.5" />
-                  <span>Abrir app en Android</span>
-                </a>
-              )}
-
+            {game.platform === 'pc' ? (
               <button
                 type="button"
-                onClick={handleDownloadLauncher}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs sm:text-sm font-medium text-white transition-colors whitespace-nowrap"
+                onClick={handleCopyCommand}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-700 bg-slate-800/70 hover:bg-slate-800 text-xs font-medium text-slate-100 transition-colors whitespace-nowrap"
               >
-                <Download className="w-4 h-4" />
-                <span>
-                  {game.platform === 'pc'
-                    ? 'Descargar lanzador (.bat)'
-                    : 'Descargar lanzador (.sh)'}
-                </span>
+                {copiedCmd ? (
+                  <Check className="w-3.5 h-3.5 text-emerald-400" />
+                ) : (
+                  <Copy className="w-3.5 h-3.5" />
+                )}
+                <span>{copiedCmd ? 'Comando copiado' : 'Copiar comando (Win + R)'}</span>
               </button>
+            ) : (
+              <a
+                href={androidIntentHref}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-700 bg-slate-800/70 hover:bg-slate-800 text-xs font-medium text-slate-100 transition-colors whitespace-nowrap"
+              >
+                <ExternalLink className="w-3.5 h-3.5" />
+                <span>Solo abrir juego</span>
+              </a>
+            )}
+
+            <div className="flex flex-wrap items-center gap-2.5">
+              {game.platform === 'pc' ? (
+                <button
+                  type="button"
+                  onClick={handleDownloadLauncher}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs sm:text-sm font-medium text-white transition-colors whitespace-nowrap"
+                >
+                  <Download className="w-4 h-4" />
+                  <span>Descargar lanzador (.bat)</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={handleApplyAndLaunchMobile}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs sm:text-sm font-medium text-white transition-colors whitespace-nowrap"
+                >
+                  <Play className="w-4 h-4" />
+                  <span>Aplicar y Abrir con Shizuku</span>
+                </button>
+              )}
             </div>
           </div>
         </div>

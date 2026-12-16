@@ -29,25 +29,39 @@ interface GamesViewProps {
 }
 
 const PC_RESOLUTIONS = [
-  {label: '1920 × 1080 (FHD)', w: 1920, h: 1080},
+  {label: '3840 × 2160 (4K UHD)', w: 3840, h: 2160},
+  {label: '2560 × 1440 (2K QHD)', w: 2560, h: 1440},
+  {label: '1920 × 1080 (Full HD)', w: 1920, h: 1080},
   {label: '1600 × 900 (HD+)', w: 1600, h: 900},
+  {label: '1366 × 768 (Laptop HD)', w: 1366, h: 768},
   {label: '1280 × 720 (HD)', w: 1280, h: 720},
   {label: '1280 × 960 (4:3 Estirada)', w: 1280, h: 960},
+  {label: '1152 × 648 (Media-Baja)', w: 1152, h: 648},
   {label: '1024 × 576 (16:9 Baja)', w: 1024, h: 576},
   {label: '960 × 540 (qHD Ligera)', w: 960, h: 540},
   {label: '854 × 480 (480p FPS)', w: 854, h: 480},
   {label: '800 × 600 (SVGA Baja)', w: 800, h: 600},
-  {label: '640 × 480 (VGA Extrema)', w: 640, h: 480},
+  {label: '640 × 480 (VGA Muy Baja)', w: 640, h: 480},
+  {label: '640 × 360 (360p Extrema)', w: 640, h: 360},
+  {label: '512 × 384 (Ultra Baja)', w: 512, h: 384},
 ];
 
 const MOBILE_RESOLUTIONS = [
-  {label: '1080 × 2400 (Nativa)', w: 1080, h: 2400},
+  {label: '2160 × 3840 (4K UHD+)', w: 2160, h: 3840},
+  {label: '1440 × 3200 (2K QHD+)', w: 1440, h: 3200},
+  {label: '1220 × 2712 (1.5K Alta)', w: 1220, h: 2712},
+  {label: '1080 × 2400 (Full HD+ Nativa)', w: 1080, h: 2400},
+  {label: '960 × 2133 (HD++ Alta)', w: 960, h: 2133},
   {label: '900 × 2000 (Equilibrada)', w: 900, h: 2000},
-  {label: '720 × 1600 (Rendimiento)', w: 720, h: 1600},
-  {label: '640 × 1420 (Baja)', w: 640, h: 1420},
+  {label: '810 × 1800 (Media-Baja)', w: 810, h: 1800},
+  {label: '720 × 1600 (HD Rendimiento)', w: 720, h: 1600},
+  {label: '640 × 1420 (Baja FPS)', w: 640, h: 1420},
   {label: '540 × 1200 (Ultra FPS)', w: 540, h: 1200},
   {label: '480 × 1066 (Muy Baja)', w: 480, h: 1066},
+  {label: '420 × 933 (Súper Baja)', w: 420, h: 933},
   {label: '360 × 800 (Extrema)', w: 360, h: 800},
+  {label: '320 × 712 (Mínima)', w: 320, h: 712},
+  {label: '240 × 533 (Potato · Máx FPS)', w: 240, h: 533},
 ];
 
 export function GamesView({
@@ -448,19 +462,19 @@ export function GamesView({
                         htmlFor="custom-res-w"
                         className="block text-xs text-slate-400 mb-1"
                       >
-                        Ancho (px)
+                        Personalizar Ancho (px)
                       </label>
                       <input
                         id="custom-res-w"
                         type="number"
-                        min={320}
+                        min={200}
                         max={3840}
                         step={10}
                         value={activeGame.settings.resolutionWidth}
                         onChange={(e) =>
                           updateField(
                             'resolutionWidth',
-                            Math.max(320, Number(e.target.value) || 320),
+                            Math.max(200, Number(e.target.value) || 200),
                           )
                         }
                         className="w-full px-3 py-1.5 rounded-lg bg-[#090D15] border border-slate-800 text-sm font-mono-tabular text-slate-100 focus:outline-none focus:border-blue-500"
@@ -471,13 +485,13 @@ export function GamesView({
                         htmlFor="custom-res-h"
                         className="block text-xs text-slate-400 mb-1"
                       >
-                        Alto (px)
+                        Personalizar Alto (px)
                       </label>
                       <input
                         id="custom-res-h"
                         type="number"
                         min={240}
-                        max={3200}
+                        max={4320}
                         step={10}
                         value={activeGame.settings.resolutionHeight}
                         onChange={(e) =>

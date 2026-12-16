@@ -31,11 +31,18 @@ const PC_PRESET_RES = [
   {label: '2560 × 1440 (2K QHD)', w: 2560, h: 1440},
   {label: '1920 × 1080 (Full HD)', w: 1920, h: 1080},
   {label: '1600 × 900 (HD+)', w: 1600, h: 900},
+  {label: '1366 × 768 (Laptop HD)', w: 1366, h: 768},
   {label: '1280 × 720 (HD FPS)', w: 1280, h: 720},
+  {label: '1152 × 648 (Media-Baja)', w: 1152, h: 648},
+  {label: '1024 × 768 (4:3 Estirada)', w: 1024, h: 768},
   {label: '1024 × 576 (16:9 Baja)', w: 1024, h: 576},
+  {label: '960 × 540 (qHD Ligera)', w: 960, h: 540},
   {label: '854 × 480 (480p FPS)', w: 854, h: 480},
   {label: '800 × 600 (SVGA Baja)', w: 800, h: 600},
-  {label: '640 × 480 (VGA Extrema)', w: 640, h: 480},
+  {label: '640 × 480 (VGA Muy Baja)', w: 640, h: 480},
+  {label: '640 × 360 (360p Extrema)', w: 640, h: 360},
+  {label: '512 × 384 (Ultra Baja)', w: 512, h: 384},
+  {label: '480 × 270 (Potato FPS)', w: 480, h: 270},
 ];
 
 export function PcOptimizerView({
@@ -286,34 +293,40 @@ export function PcOptimizerView({
                 </option>
               </select>
               <div className="grid grid-cols-2 gap-2">
-                <input
-                  type="number"
-                  min={320}
-                  max={3840}
-                  aria-label="Ancho PC"
-                  value={tweaks.targetResolutionWidth}
-                  onChange={(e) =>
-                    onUpdatePcTweaks({
-                      ...tweaks,
-                      targetResolutionWidth: Math.max(320, Number(e.target.value) || 320),
-                    })
-                  }
-                  className="w-full px-2.5 py-1.5 rounded-lg bg-[#090D15] border border-slate-800 text-xs font-mono-tabular text-slate-100 focus:outline-none focus:border-blue-500"
-                />
-                <input
-                  type="number"
-                  min={240}
-                  max={2160}
-                  aria-label="Alto PC"
-                  value={tweaks.targetResolutionHeight}
-                  onChange={(e) =>
-                    onUpdatePcTweaks({
-                      ...tweaks,
-                      targetResolutionHeight: Math.max(240, Number(e.target.value) || 240),
-                    })
-                  }
-                  className="w-full px-2.5 py-1.5 rounded-lg bg-[#090D15] border border-slate-800 text-xs font-mono-tabular text-slate-100 focus:outline-none focus:border-blue-500"
-                />
+                <div>
+                  <label className="block text-xs text-slate-400 mb-1">Personalizar Ancho</label>
+                  <input
+                    type="number"
+                    min={320}
+                    max={3840}
+                    aria-label="Ancho PC"
+                    value={tweaks.targetResolutionWidth}
+                    onChange={(e) =>
+                      onUpdatePcTweaks({
+                        ...tweaks,
+                        targetResolutionWidth: Math.max(320, Number(e.target.value) || 320),
+                      })
+                    }
+                    className="w-full px-2.5 py-1.5 rounded-lg bg-[#090D15] border border-slate-800 text-xs font-mono-tabular text-slate-100 focus:outline-none focus:border-blue-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs text-slate-400 mb-1">Personalizar Alto</label>
+                  <input
+                    type="number"
+                    min={240}
+                    max={2160}
+                    aria-label="Alto PC"
+                    value={tweaks.targetResolutionHeight}
+                    onChange={(e) =>
+                      onUpdatePcTweaks({
+                        ...tweaks,
+                        targetResolutionHeight: Math.max(240, Number(e.target.value) || 240),
+                      })
+                    }
+                    className="w-full px-2.5 py-1.5 rounded-lg bg-[#090D15] border border-slate-800 text-xs font-mono-tabular text-slate-100 focus:outline-none focus:border-blue-500"
+                  />
+                </div>
               </div>
             </div>
 

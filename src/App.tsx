@@ -28,6 +28,7 @@ import {
   SystemTweaks,
 } from './types/optimizer';
 import {collectDeviceDiagnostics} from './utils/deviceDetector';
+import {isNativeAndroidApk} from './utils/shizukuBridge';
 
 const STORAGE_KEY = 'boosterfire_state_v2';
 const LEGACY_STORAGE_KEY = 'optirig_state_v2';
@@ -59,7 +60,7 @@ const SECTION_META: Record<NavSection, {title: string; subtitle: string}> = {
   },
   mobile: {
     title: 'Optimizar Celular (Android)',
-    subtitle: 'Ajustá resolución, DPI, RAM y FPS con Shizuku (aplica todo sin Root) o con ajustes directos sin Shizuku.',
+    subtitle: 'Elegí resolución, Hz y rendimiento y aplicá todo directo desde la app con Shizuku.',
   },
   games: {
     title: 'Mis juegos',
@@ -73,7 +74,10 @@ const SECTION_META: Record<NavSection, {title: string; subtitle: string}> = {
 
 export default function App() {
   const initial = useMemo(() => loadStoredState(), []);
-  const isMobileUa = useMemo(() => /Android|iPhone|iPad|iPod/i.test(navigator.userAgent), []);
+  const isMobileUa = useMemo(
+    () => isNativeAndroidApk() || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent),
+    [],
+  );
 
   const [activeSection, setActiveSection] = useState<NavSection>(isMobileUa ? 'mobile' : 'pc');
 
@@ -435,18 +439,20 @@ export default function App() {
         onClose={() => setLaunchGameId(null)}
       />
 
-      <InstallAppModal
-        isOpen={isInstallModalOpen}
-        onClose={() => setIsInstallModalOpen(false)}
-        isInstallable={pwaInstall.isInstallable}
-        isInstalled={pwaInstall.isInstalled}
-        isIOS={pwaInstall.isIOS}
-        onNativeInstall={pwaInstall.install}
-        tweaks={tweaks}
-        processes={processes}
-        cleanupAuthorized={cleanupAuthorized}
-        onOpenMobileSection={() => setActiveSection('mobile')}
-      />
+      {!pwaInstall.isInstalled && (
+        <InstallAppModal
+          isOpen={isInstallModalOpen}
+          onClose={() => setIsInstallModalOpen(false)}
+          isInstallable={pwaInstall.isInstallable}
+          isInstalled={pwaInstall.isInstalled}
+          isIOS={pwaInstall.isIOS}
+          onNativeInstall={pwaInstall.install}
+          tweaks={tweaks}
+          processes={processes}
+          cleanupAuthorized={cleanupAuthorized}
+          onOpenMobileSection={() => setActiveSection('mobile')}
+        />
+      )}
 
       {!isOnline && (
         <div className="fixed bottom-4 left-4 z-50 flex items-center gap-2 rounded-lg border border-amber-500/40 bg-[#111827] px-3.5 py-2 text-xs font-medium text-amber-200 shadow-lg">

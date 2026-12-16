@@ -36,6 +36,7 @@ jobs:
           rm -rf android
           npx cap add android
           npx cap sync android
+          node android-native/patch-android.mjs
 
       - name: Apply BoosterFire app icon
         run: |

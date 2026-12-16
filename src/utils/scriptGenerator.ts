@@ -458,9 +458,15 @@ export function generateNativeWindowsAppCmd(options: {
     '2560x1440',
     '1920x1080',
     '1600x900',
+    '1366x768',
     '1280x720',
+    '1152x648',
     '1024x576',
+    '960x540',
+    '854x480',
     '800x600',
+    '640x480',
+    '640x360',
   ];
   if (!presetResList.includes(defaultRes)) {
     presetResList.unshift(defaultRes);
@@ -710,9 +716,15 @@ export function generateWindowsInstallerCmd(options: {
     '2560x1440',
     '1920x1080',
     '1600x900',
+    '1366x768',
     '1280x720',
+    '1152x648',
     '1024x576',
+    '960x540',
+    '854x480',
     '800x600',
+    '640x480',
+    '640x360',
   ];
   if (!presetResList.includes(defaultRes)) {
     presetResList.unshift(defaultRes);
