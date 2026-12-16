@@ -24,9 +24,6 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-
       - name: Install dependencies and build web app
         run: |
           npm install --legacy-peer-deps
@@ -47,6 +44,11 @@ jobs:
 
       - name: Build Debug APK
         run: |
+          SDK_DIR="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          echo "sdk.dir=$SDK_DIR" > android/local.properties
+          for mgr in "$SDK_DIR"/cmdline-tools/*/bin/sdkmanager; do
+            if [ -x "$mgr" ]; then yes | "$mgr" --licenses >/dev/null 2>&1 || true; break; fi
+          done
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
