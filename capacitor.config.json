@@ -1,0 +1,8 @@
+{
+  "appId": "com.boosterfire.app",
+  "appName": "BoosterFire",
+  "webDir": "dist",
+  "android": {
+    "allowMixedContent": true
+  }
+}

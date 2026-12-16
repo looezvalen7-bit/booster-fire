@@ -1,0 +1,6 @@
+{
+  "name": "OptiRig — Optimizador de Juegos y Dispositivos",
+  "description": "Plataforma de optimización para PC (Windows) y Mobile (Android) con diagnóstico de hardware, ajuste de resolución, gestión de RAM, limpieza con permiso y perfiles por juego.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}
