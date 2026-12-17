@@ -32,7 +32,9 @@ interface ShizukuBridgeNative {
   addListener?: (
     eventName: string,
     listenerFunc: (data: Omit<ShizukuStatus, 'nativeAvailable'>) => void,
-  ) => Promise<{remove: () => Promise<void>}>;
+  ) =>
+    | {remove?: () => Promise<void> | void}
+    | Promise<{remove?: () => Promise<void> | void}>;
 }
 
 interface CapacitorLike {
@@ -137,14 +139,14 @@ export function subscribeShizukuStatus(
   onChange: (status: ShizukuStatus) => void,
 ): () => void {
   const bridge = getNativeBridge();
-  if (!bridge?.addListener) return () => {};
+  if (!bridge || typeof bridge.addListener !== 'function') return () => {};
 
   let active = true;
-  let handle: {remove: () => Promise<void>} | null = null;
+  let handle: {remove?: () => Promise<void> | void} | null = null;
 
-  bridge
-    .addListener('shizukuStatusChanged', (res) => {
-      if (!active) return;
+  try {
+    const maybeHandle = bridge.addListener('shizukuStatusChanged', (res) => {
+      if (!active || !res) return;
       onChange({
         nativeAvailable: true,
         installed: Boolean(res.installed),
@@ -153,15 +155,28 @@ export function subscribeShizukuStatus(
         shouldShowRationale: Boolean(res.shouldShowRationale),
         version: typeof res.version === 'number' ? res.version : -1,
       });
-    })
-    .then((h) => {
-      handle = h;
-    })
-    .catch(() => {});
+    });
+
+    Promise.resolve(maybeHandle)
+      .then((h) => {
+        if (h && typeof h === 'object') {
+          handle = h;
+        }
+      })
+      .catch(() => {});
+  } catch {
+    // Ignore listener registration errors
+  }
 
   return () => {
     active = false;
-    handle?.remove().catch(() => {});
+    try {
+      if (handle && typeof handle.remove === 'function') {
+        Promise.resolve(handle.remove()).catch(() => {});
+      }
+    } catch {
+      // Ignore cleanup errors
+    }
   };
 }
 
