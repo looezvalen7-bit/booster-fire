@@ -118,6 +118,9 @@ public class ShizukuBridgePlugin extends Plugin {
 
     private void notifyStatus() {
         try {
+            if (getBridge() == null || getContext() == null) {
+                return;
+            }
             notifyListeners("shizukuStatusChanged", buildStatusObject());
         } catch (Throwable ignored) {
         }

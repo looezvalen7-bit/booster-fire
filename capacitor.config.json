@@ -2,7 +2,11 @@
   "appId": "com.boosterfire.app",
   "appName": "BoosterFire",
   "webDir": "dist",
+  "server": {
+    "androidScheme": "https"
+  },
   "android": {
-    "allowMixedContent": true
+    "allowMixedContent": true,
+    "backgroundColor": "#0B0F17"
   }
 }

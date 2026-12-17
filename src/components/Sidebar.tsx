@@ -30,7 +30,7 @@ export function Sidebar({
   return (
     <aside className="hidden lg:flex lg:w-64 lg:shrink-0 lg:flex-col border-r border-slate-800/90 bg-[#0D121C]">
       <div className="px-5 py-4 border-b border-slate-800/90 flex items-center gap-2.5">
-        <img src="/icon.svg" alt="" className="w-7 h-7 rounded-md shrink-0" />
+        <img src="./icon.svg" alt="" className="w-7 h-7 rounded-md shrink-0" />
         <span className="font-display text-lg font-bold tracking-tight text-slate-50 whitespace-nowrap">
           BoosterFire
         </span>

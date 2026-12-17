@@ -2,7 +2,7 @@
 <html lang="es" class="dark">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>BoosterFire — Optimizador de Juegos y Dispositivos (PC y Móvil)</title>
     <meta
       name="description"
@@ -20,17 +20,32 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="BoosterFire" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+    <link rel="icon" type="image/svg+xml" href="./icon.svg" />
     <link
       href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap"
       rel="stylesheet"
+      media="print"
+      onload="this.media='all'"
     />
   </head>
-  <body class="bg-[#0B0F17] text-slate-100 antialiased selection:bg-blue-500/30 selection:text-white">
-    <div id="root"></div>
+  <body style="margin:0;background:#0B0F17;color:#F1F5F9;font-family:system-ui,-apple-system,sans-serif;" class="bg-[#0B0F17] text-slate-100 antialiased selection:bg-blue-500/30 selection:text-white">
+    <div id="root">
+      <div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;">
+        <div>
+          <div style="font-size:20px;font-weight:700;color:#F8FAFC;margin-bottom:6px;">BoosterFire</div>
+          <div id="bf-boot-msg" style="font-size:13px;color:#94A3B8;">Cargando optimizador...</div>
+        </div>
+      </div>
+    </div>
+    <script>
+      window.addEventListener('error', function (ev) {
+        if (!window.__BOOSTERFIRE_MOUNTED__) {
+          var el = document.getElementById('bf-boot-msg');
+          if (el) el.textContent = 'Error al iniciar: ' + (ev.message || 'WebView desactualizado');
+        }
+      });
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

@@ -285,7 +285,7 @@ export default function App() {
       <div className="flex-1 min-w-0 flex flex-col">
         <header className="sticky top-0 z-30 flex items-center justify-between gap-4 px-5 lg:px-8 py-3.5 border-b border-slate-800/90 bg-[#0B0F17]/95 backdrop-blur">
           <div className="flex items-center gap-2.5 min-w-0">
-            <img src="/icon.svg" alt="" className="lg:hidden w-6 h-6 rounded-md shrink-0" />
+            <img src="./icon.svg" alt="" className="lg:hidden w-6 h-6 rounded-md shrink-0" />
             <span className="lg:hidden font-display text-base font-bold text-slate-50 whitespace-nowrap shrink-0">
               BoosterFire
             </span>
