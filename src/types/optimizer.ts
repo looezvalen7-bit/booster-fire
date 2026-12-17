@@ -1,6 +1,92 @@
 export type Platform = 'pc' | 'mobile';
 
-export type NavSection = 'pc' | 'mobile' | 'games' | 'diagnostics';
+export type NavSection = 'pc' | 'optirig' | 'mobile' | 'games' | 'diagnostics';
+
+export type OptiRigRisk = 'seguro' | 'moderado' | 'avanzado';
+
+export interface OptiRigOption {
+  id: string;
+  page: number; // 1..9
+  title: string;
+  detail: string;
+  commandPreview: string;
+  ramMb?: number;
+  diskMb?: number;
+  risk: OptiRigRisk;
+  recommended: boolean;
+}
+
+export interface OptiRigCustomDeleteItem {
+  id: string;
+  label: string;
+  path: string;
+  kind: 'carpeta' | 'archivo';
+  selected: boolean;
+}
+
+export interface OptiRigCustomAppItem {
+  id: string;
+  name: string;
+  packagePattern: string;
+  selected: boolean;
+}
+
+export interface OptiRigState {
+  selectedIds: string[];
+  customDeleteItems: OptiRigCustomDeleteItem[];
+  customAppsToRemove: OptiRigCustomAppItem[];
+  customStartupDisable: string[];
+  dnsProvider: 'keep' | 'cloudflare' | 'google';
+  createRestorePoint: boolean;
+}
+
+export type MobileTabSection = 'ultra' | 'optirig_mobile' | 'boosterfire';
+
+export interface MobileOptiRigOption {
+  id: string;
+  page: number; // 1..9
+  title: string;
+  detail: string;
+  ramMb?: number;
+  diskMb?: number;
+  risk: OptiRigRisk;
+  recommended: boolean;
+}
+
+export interface MobileCustomDeleteItem {
+  id: string;
+  label: string;
+  path: string;
+  selected: boolean;
+}
+
+export interface MobileCustomPackageItem {
+  id: string;
+  name: string;
+  packageName: string;
+  selected: boolean;
+}
+
+export interface MobileOptiRigState {
+  selectedIds: string[];
+  customPackagesToRemove: MobileCustomPackageItem[];
+  customDeletePaths: MobileCustomDeleteItem[];
+  dnsMode: 'keep' | 'cloudflare' | 'google';
+  targetFps: 90 | 120 | 144 | 200;
+  gameQualityScale: '65' | '75' | '85';
+}
+
+export interface MobileLiveStats {
+  ramTotalMb: number;
+  ramFreeMb: number;
+  ramUsedMb: number;
+  storageTotalGb: number;
+  storageFreeGb: number;
+  batteryPct: number | null;
+  temperatureC: number | null;
+  userAppsCount: number | null;
+  measuredAt: string;
+}
 
 export type OptimizationPreset = 'competitive' | 'balanced' | 'battery' | 'custom';
 

@@ -43,6 +43,49 @@ jobs:
           mkdir -p assets
           [ -f public/pwa-512x512.png ] && cp public/pwa-512x512.png assets/icon.png && npx --yes @capacitor/assets generate --android --iconBackgroundColor '#0B0F17' || true
 
+      - name: Cache Gradle packages
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ runner.os }}-gradle-boosterfire-${{ hashFiles('package.json', 'android-native/**') }}
+          restore-keys: |
+            ${{ runner.os }}-gradle-boosterfire-
+
+      - name: Configure Gradle Maven Central mirror
+        run: |
+          mkdir -p ~/.gradle/init.d
+          cat <<'EOF' > ~/.gradle/init.d/maven-mirror.gradle
+          gradle.settingsEvaluated { settings ->
+              settings.pluginManagement.repositories {
+                  google()
+                  maven {
+                      name = "GoogleMavenCentralMirror"
+                      url = uri("https://maven-central.storage-download.googleapis.com/maven2/")
+                  }
+                  gradlePluginPortal()
+              }
+          }
+
+          gradle.beforeProject { proj ->
+              proj.buildscript.repositories {
+                  google()
+                  maven {
+                      name = "GoogleMavenCentralMirror"
+                      url = uri("https://maven-central.storage-download.googleapis.com/maven2/")
+                  }
+              }
+              proj.repositories {
+                  google()
+                  maven {
+                      name = "GoogleMavenCentralMirror"
+                      url = uri("https://maven-central.storage-download.googleapis.com/maven2/")
+                  }
+              }
+          }
+          EOF
+
       - name: Build Debug APK
         run: |
           SDK_DIR="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
@@ -52,7 +95,15 @@ jobs:
           done
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
+          for attempt in 1 2 3; do
+            echo "Gradle build attempt $attempt/3..."
+            if ./gradlew assembleDebug --no-daemon --max-workers=2; then
+              exit 0
+            fi
+            echo "Build attempt $attempt failed, waiting 15s before retry..."
+            sleep 15
+          done
+          exit 1
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4

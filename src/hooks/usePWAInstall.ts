@@ -1,4 +1,5 @@
 import {useEffect, useState} from 'react';
+import {isNativePcDesktopApp} from '../utils/desktopBridge';
 import {isNativeAndroidApk} from '../utils/shizukuBridge';
 
 interface BeforeInstallPromptEvent extends Event {
@@ -11,7 +12,7 @@ function checkIsInstalled(): boolean {
   const isStandalone =
     window.matchMedia('(display-mode: standalone)').matches ||
     (window.navigator as unknown as {standalone?: boolean}).standalone === true;
-  return isStandalone || isNativeAndroidApk();
+  return isStandalone || isNativeAndroidApk() || isNativePcDesktopApp();
 }
 
 export function usePWAInstall() {

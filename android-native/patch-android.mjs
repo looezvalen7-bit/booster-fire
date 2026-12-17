@@ -57,4 +57,28 @@ if (fs.existsSync(manifestPath)) {
   fs.writeFileSync(manifestPath, manifest, 'utf8');
 }
 
-console.log('Patched Capacitor Android project with ShizukuBridgePlugin and Shizuku SDK 13.1.5.');
+// 4. Prepend Google's Maven Central mirror before mavenCentral() to prevent HTTP 429 rate-limit failures in CI
+const gradleMirrorSnippet =
+  'maven { url "https://maven-central.storage-download.googleapis.com/maven2/" }\n        mavenCentral()';
+
+const gradleFilesToPatch = [
+  path.join(androidRoot, 'build.gradle'),
+  path.join(androidRoot, 'app', 'build.gradle'),
+  path.join(androidRoot, 'capacitor-cordova-android-plugins', 'build.gradle'),
+  path.resolve('node_modules', '@capacitor', 'android', 'capacitor', 'build.gradle'),
+];
+
+for (const gradleFile of gradleFilesToPatch) {
+  if (fs.existsSync(gradleFile)) {
+    let content = fs.readFileSync(gradleFile, 'utf8');
+    if (
+      content.includes('mavenCentral()') &&
+      !content.includes('maven-central.storage-download.googleapis.com')
+    ) {
+      content = content.replace(/mavenCentral\(\)/g, gradleMirrorSnippet);
+      fs.writeFileSync(gradleFile, content, 'utf8');
+    }
+  }
+}
+
+console.log('Patched Capacitor Android project with ShizukuBridgePlugin, Shizuku SDK 13.1.5, and Maven Central mirror.');

@@ -311,3 +311,118 @@ export async function launchAndroidPackage(packageName: string): Promise<boolean
   const res = await bridge.launchPackage({packageName});
   return Boolean(res.launched);
 }
+
+export async function runShizukuShellScript(script: string): Promise<ShizukuCommandResult> {
+  const bridge = getNativeBridge();
+  if (!bridge) {
+    throw new Error('La ejecución directa con Shizuku funciona dentro del APK instalado en Android.');
+  }
+  const trimmed = script.trim();
+  if (!trimmed) {
+    return {success: true, exitCode: 0, output: 'Sin cambios pendientes.', error: ''};
+  }
+  return bridge.runCommands({script: trimmed});
+}
+
+export async function readAndroidLiveStatsViaShizuku(): Promise<{
+  ramTotalMb: number;
+  ramFreeMb: number;
+  ramUsedMb: number;
+  storageTotalGb: number;
+  storageFreeGb: number;
+  batteryPct: number | null;
+  temperatureC: number | null;
+  userAppsCount: number | null;
+  measuredAt: string;
+} | null> {
+  const bridge = getNativeBridge();
+  if (!bridge) return null;
+
+  try {
+    const status = await getShizukuStatus();
+    if (!status.running || !status.authorized) return null;
+
+    const probeScript = [
+      "MEM_TOTAL=$(awk '/^MemTotal:/ {print $2}' /proc/meminfo 2>/dev/null || echo 0)",
+      "MEM_AVAIL=$(awk '/^MemAvailable:/ {print $2}' /proc/meminfo 2>/dev/null || echo 0)",
+      "DISK_LINE=$(df -k /data 2>/dev/null | tail -n 1)",
+      "DISK_TOT=$(echo \"$DISK_LINE\" | awk '{print $2}')",
+      "DISK_FREE=$(echo \"$DISK_LINE\" | awk '{print $4}')",
+      "BATT_DUMP=$(dumpsys battery 2>/dev/null)",
+      "BATT_LVL=$(echo \"$BATT_DUMP\" | awk '/level:/ {print $2; exit}')",
+      "BATT_TEMP=$(echo \"$BATT_DUMP\" | awk '/temperature:/ {print $2; exit}')",
+      "USER_APPS=$(pm list packages -3 2>/dev/null | wc -l | tr -d ' ')",
+      "echo \"MEM_TOTAL=$MEM_TOTAL\"",
+      "echo \"MEM_AVAIL=$MEM_AVAIL\"",
+      "echo \"DISK_TOT=$DISK_TOT\"",
+      "echo \"DISK_FREE=$DISK_FREE\"",
+      "echo \"BATT_LVL=$BATT_LVL\"",
+      "echo \"BATT_TEMP=$BATT_TEMP\"",
+      "echo \"USER_APPS=$USER_APPS\"",
+    ].join('\n');
+
+    const res = await bridge.runCommands({script: probeScript});
+    if (!res.output) return null;
+
+    const map: Record<string, string> = {};
+    for (const line of res.output.split('\n')) {
+      const idx = line.indexOf('=');
+      if (idx > 0) {
+        map[line.slice(0, idx).trim()] = line.slice(idx + 1).trim();
+      }
+    }
+
+    const totalKb = Number(map.MEM_TOTAL) || 0;
+    const availKb = Number(map.MEM_AVAIL) || 0;
+    const ramTotalMb = Math.round(totalKb / 1024);
+    const ramFreeMb = Math.round(availKb / 1024);
+    const ramUsedMb = Math.max(0, ramTotalMb - ramFreeMb);
+
+    const diskTotKb = Number(map.DISK_TOT) || 0;
+    const diskFreeKb = Number(map.DISK_FREE) || 0;
+    const storageTotalGb = Number((diskTotKb / (1024 * 1024)).toFixed(1));
+    const storageFreeGb = Number((diskFreeKb / (1024 * 1024)).toFixed(1));
+
+    const battPctNum = Number(map.BATT_LVL);
+    const battTempNum = Number(map.BATT_TEMP);
+    const userAppsNum = Number(map.USER_APPS);
+
+    return {
+      ramTotalMb,
+      ramFreeMb,
+      ramUsedMb,
+      storageTotalGb,
+      storageFreeGb,
+      batteryPct: Number.isFinite(battPctNum) && map.BATT_LVL !== '' ? battPctNum : null,
+      temperatureC:
+        Number.isFinite(battTempNum) && battTempNum > 0
+          ? Number((battTempNum / 10).toFixed(1))
+          : null,
+      userAppsCount: Number.isFinite(userAppsNum) && userAppsNum > 0 ? userAppsNum : null,
+      measuredAt: new Date().toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'}),
+    };
+  } catch {
+    return null;
+  }
+}
+
+export async function listInstalledUserPackagesViaShizuku(): Promise<string[]> {
+  const bridge = getNativeBridge();
+  if (!bridge) return [];
+  try {
+    const status = await getShizukuStatus();
+    if (!status.running || !status.authorized) return [];
+    const res = await bridge.runCommands({
+      script: "pm list packages -3 2>/dev/null | sed 's/^package://' | sort",
+    });
+    if (!res.output) return [];
+    const protectedPkgs = new Set(['com.boosterfire.app', 'moe.shizuku.privileged.api']);
+    return res.output
+      .split('\n')
+      .map((s) => s.trim())
+      .filter((s) => s.length > 0 && !protectedPkgs.has(s));
+  } catch {
+    return [];
+  }
+}
+

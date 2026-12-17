@@ -1,11 +1,21 @@
 import {useCallback, useEffect, useMemo, useState} from 'react';
-import {Activity, Download, Gamepad2, Laptop, Plus, Smartphone, WifiOff} from 'lucide-react';
+import {
+  Activity,
+  Download,
+  Gamepad2,
+  Laptop,
+  Layers,
+  Plus,
+  Smartphone,
+  WifiOff,
+} from 'lucide-react';
 import {AddGameModal} from './components/AddGameModal';
 import {DiagnosticsView} from './components/DiagnosticsView';
 import {GamesView} from './components/GamesView';
 import {InstallAppModal} from './components/InstallAppModal';
 import {LaunchGameModal} from './components/LaunchGameModal';
-import {MobileOptimizerView} from './components/MobileOptimizerView';
+import {MobileHubView} from './components/MobileHubView';
+import {OptiRigView} from './components/OptiRigView';
 import {PcOptimizerView} from './components/PcOptimizerView';
 import {PermissionModal} from './components/PermissionModal';
 import {Sidebar} from './components/Sidebar';
@@ -16,6 +26,8 @@ import {
   DEFAULT_GAMES,
   DEFAULT_SYSTEM_TWEAKS,
 } from './data/defaultGames';
+import {DEFAULT_MOBILE_OPTIRIG_STATE} from './data/mobileOptiRigData';
+import {DEFAULT_OPTIRIG_STATE} from './data/optirigData';
 import {
   BackgroundProcessItem,
   BenchmarkResult,
@@ -23,7 +35,9 @@ import {
   DeviceDiagnostics,
   GameProfile,
   GameSettings,
+  MobileOptiRigState,
   NavSection,
+  OptiRigState,
   Platform,
   SystemTweaks,
 } from './types/optimizer';
@@ -40,6 +54,8 @@ interface StoredState {
   tweaks?: SystemTweaks;
   cleanupAuthorized?: boolean;
   benchmarkHistory?: BenchmarkResult[];
+  optirig?: OptiRigState;
+  mobileOptirig?: MobileOptiRigState;
 }
 
 function loadStoredState(): StoredState {
@@ -58,9 +74,13 @@ const SECTION_META: Record<NavSection, {title: string; subtitle: string}> = {
     title: 'Optimizar PC (Windows)',
     subtitle: 'Elegí resolución, RAM, FPS y gráficos e instalá el archivo .cmd que aplica todo al abrirlo.',
   },
+  optirig: {
+    title: 'OptiRig — Optimizador PC (10 Páginas)',
+    subtitle: 'Ajustes profundos de Windows, limpieza de archivos del sistema, apps secundarias, disco duro con lista libre y 6 páginas extra.',
+  },
   mobile: {
-    title: 'Optimizar Celular (Android)',
-    subtitle: 'Elegí resolución, Hz y rendimiento y aplicá todo directo desde la app con Shizuku.',
+    title: 'Android (Ultra 100% · OptiRig 10p · BoosterFire)',
+    subtitle: 'Menú simple de 3 opciones para celular: Ultra Optimizador 100%, OptiRig Mobile 10 páginas y BoosterFire.',
   },
   games: {
     title: 'Mis juegos',
@@ -113,6 +133,30 @@ export default function App() {
   const [benchmarkHistory, setBenchmarkHistory] = useState<BenchmarkResult[]>(
     initial.benchmarkHistory || [],
   );
+  const [optirigState, setOptirigState] = useState<OptiRigState>(() => ({
+    ...DEFAULT_OPTIRIG_STATE,
+    ...(initial.optirig || {}),
+    selectedIds: initial.optirig?.selectedIds ?? DEFAULT_OPTIRIG_STATE.selectedIds,
+    customDeleteItems:
+      initial.optirig?.customDeleteItems ?? DEFAULT_OPTIRIG_STATE.customDeleteItems,
+    customAppsToRemove:
+      initial.optirig?.customAppsToRemove ?? DEFAULT_OPTIRIG_STATE.customAppsToRemove,
+    customStartupDisable:
+      initial.optirig?.customStartupDisable ?? DEFAULT_OPTIRIG_STATE.customStartupDisable,
+  }));
+
+  const [mobileOptirigState, setMobileOptirigState] = useState<MobileOptiRigState>(() => ({
+    ...DEFAULT_MOBILE_OPTIRIG_STATE,
+    ...(initial.mobileOptirig || {}),
+    selectedIds:
+      initial.mobileOptirig?.selectedIds ?? DEFAULT_MOBILE_OPTIRIG_STATE.selectedIds,
+    customPackagesToRemove:
+      initial.mobileOptirig?.customPackagesToRemove ??
+      DEFAULT_MOBILE_OPTIRIG_STATE.customPackagesToRemove,
+    customDeletePaths:
+      initial.mobileOptirig?.customDeletePaths ??
+      DEFAULT_MOBILE_OPTIRIG_STATE.customDeletePaths,
+  }));
 
   const [diagnostics, setDiagnostics] = useState<DeviceDiagnostics | null>(null);
   const [loadingDiagnostics, setLoadingDiagnostics] = useState(true);
@@ -148,12 +192,23 @@ export default function App() {
         tweaks,
         cleanupAuthorized,
         benchmarkHistory,
+        optirig: optirigState,
+        mobileOptirig: mobileOptirigState,
       };
       localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
     } catch {
       // Ignore storage quota errors
     }
-  }, [games, processes, cleanups, tweaks, cleanupAuthorized, benchmarkHistory]);
+  }, [
+    games,
+    processes,
+    cleanups,
+    tweaks,
+    cleanupAuthorized,
+    benchmarkHistory,
+    optirigState,
+    mobileOptirigState,
+  ]);
 
   const handleAddGame = (game: GameProfile) => {
     setGames((prev) => [game, ...prev]);
@@ -231,27 +286,13 @@ export default function App() {
     );
   };
 
-  const handleClearWebSessionCache = async (): Promise<string> => {
-    let clearedCount = 0;
-    if ('caches' in window) {
-      try {
-        const names = await caches.keys();
-        await Promise.all(names.map((n) => caches.delete(n)));
-        clearedCount = names.length;
-      } catch {
-        clearedCount = 0;
-      }
-    }
-    sessionStorage.clear();
-    await refreshDiagnostics();
-    return clearedCount > 0
-      ? `Listo: se limpiaron ${clearedCount} cachés del navegador y almacenamiento temporal.`
-      : 'Listo: se limpió el almacenamiento temporal de esta sesión.';
-  };
-
   const estimatedRamSavedMb = useMemo(() => {
     const filterPlatform =
-      activeSection === 'pc' ? 'pc' : activeSection === 'mobile' ? 'mobile' : null;
+      activeSection === 'pc' || activeSection === 'optirig'
+        ? 'pc'
+        : activeSection === 'mobile'
+          ? 'mobile'
+          : null;
     return processes
       .filter((p) => p.selected && (!filterPlatform || p.platform === filterPlatform))
       .reduce((sum, p) => sum + p.estimatedRamMb, 0);
@@ -265,10 +306,30 @@ export default function App() {
 
   const mobileNavItems: {id: NavSection; label: string; icon: typeof Laptop}[] = [
     {id: 'pc', label: 'PC', icon: Laptop},
+    {id: 'optirig', label: 'OptiRig', icon: Layers},
     {id: 'mobile', label: 'Celular', icon: Smartphone},
     {id: 'games', label: 'Juegos', icon: Gamepad2},
     {id: 'diagnostics', label: 'FPS', icon: Activity},
   ];
+
+  // Mobile / Android APK mode: ultra-simple Android-only 3-option menu (no PC, no Games, no Downloads)
+  if (isMobileUa) {
+    return (
+      <>
+        <MobileHubView
+          standaloneMobileShell
+          mobileOptiRigState={mobileOptirigState}
+          onUpdateMobileOptiRigState={setMobileOptirigState}
+        />
+        {!isOnline && (
+          <div className="fixed top-14 left-4 right-4 z-50 flex items-center justify-center gap-2 rounded-lg border border-amber-500/40 bg-[#111827] px-3 py-1.5 text-xs font-medium text-amber-200 shadow-lg">
+            <WifiOff className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+            <span>Sin conexión — BoosterFire usando caché local</span>
+          </div>
+        )}
+      </>
+    );
+  }
 
   return (
     <div className="min-h-screen flex bg-[#0B0F17] text-slate-100">
@@ -316,8 +377,8 @@ export default function App() {
           </div>
         </header>
 
-        <div className="lg:hidden border-b border-slate-800 bg-[#0D121C] px-4 py-2">
-          <div className="grid grid-cols-4 gap-1">
+        <div className="lg:hidden border-b border-slate-800 bg-[#0D121C] px-3 py-2">
+          <div className="grid grid-cols-5 gap-1">
             {mobileNavItems.map((item) => {
               const Icon = item.icon;
               const active = activeSection === item.id;
@@ -326,7 +387,7 @@ export default function App() {
                   key={item.id}
                   type="button"
                   onClick={() => setActiveSection(item.id)}
-                  className={`flex items-center justify-center gap-1.5 py-2 px-2 rounded-lg text-xs font-medium transition-colors whitespace-nowrap ${
+                  className={`flex items-center justify-center gap-1 py-2 px-1.5 rounded-lg text-[11px] font-medium transition-colors whitespace-nowrap ${
                     active ? 'bg-blue-600/20 text-blue-300' : 'text-slate-400'
                   }`}
                 >
@@ -339,13 +400,44 @@ export default function App() {
         </div>
 
         <main className="flex-1 w-full max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8">
-          <div className="mb-6">
-            <h1 className="font-display text-2xl font-bold tracking-tight text-slate-50">
-              {SECTION_META[activeSection].title}
-            </h1>
-            <p className="text-sm text-slate-400 mt-1">
-              {SECTION_META[activeSection].subtitle}
-            </p>
+          <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <h1 className="font-display text-2xl font-bold tracking-tight text-slate-50">
+                {SECTION_META[activeSection].title}
+              </h1>
+              <p className="text-sm text-slate-400 mt-1">
+                {SECTION_META[activeSection].subtitle}
+              </p>
+            </div>
+
+            {(activeSection === 'pc' || activeSection === 'optirig') && (
+              <div className="inline-flex rounded-lg border border-slate-800 bg-[#0D121C] p-1 gap-1 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setActiveSection('pc')}
+                  className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md text-xs font-medium transition-colors whitespace-nowrap ${
+                    activeSection === 'pc'
+                      ? 'bg-blue-600 text-white'
+                      : 'text-slate-400 hover:text-slate-100'
+                  }`}
+                >
+                  <Laptop className="w-3.5 h-3.5 shrink-0" />
+                  <span>BoosterFire PC</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveSection('optirig')}
+                  className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md text-xs font-medium transition-colors whitespace-nowrap ${
+                    activeSection === 'optirig'
+                      ? 'bg-blue-600 text-white'
+                      : 'text-slate-400 hover:text-slate-100'
+                  }`}
+                >
+                  <Layers className="w-3.5 h-3.5 shrink-0" />
+                  <span>OptiRig (10 págs)</span>
+                </button>
+              </div>
+            )}
           </div>
 
           {activeSection === 'pc' && (
@@ -363,25 +455,22 @@ export default function App() {
               onRequestCleanupPermission={() => setPermissionPlatform('pc')}
               onRevokeCleanupPermission={() => setCleanupAuthorized(false)}
               pcGames={games.filter((g) => g.platform === 'pc')}
+              onOpenOptiRig={() => setActiveSection('optirig')}
+            />
+          )}
+
+          {activeSection === 'optirig' && (
+            <OptiRigView
+              state={optirigState}
+              onUpdateState={setOptirigState}
             />
           )}
 
           {activeSection === 'mobile' && (
-            <MobileOptimizerView
-              tweaks={tweaks.mobile}
-              onUpdateMobileTweaks={(mobile) => setTweaks((prev) => ({...prev, mobile}))}
-              processes={processes}
-              onToggleProcess={handleToggleProcess}
-              onAddCustomProcess={(name, pkg, ram) =>
-                handleAddCustomProcess(name, pkg, 'mobile', ram)
-              }
-              cleanups={cleanups}
-              onToggleCleanup={handleToggleCleanup}
-              cleanupAuthorized={cleanupAuthorized}
-              onRequestCleanupPermission={() => setPermissionPlatform('mobile')}
-              onRevokeCleanupPermission={() => setCleanupAuthorized(false)}
-              onClearWebSessionCache={handleClearWebSessionCache}
-              mobileGames={games.filter((g) => g.platform === 'mobile')}
+            <MobileHubView
+              standaloneMobileShell={false}
+              mobileOptiRigState={mobileOptirigState}
+              onUpdateMobileOptiRigState={setMobileOptirigState}
             />
           )}
 
@@ -450,7 +539,9 @@ export default function App() {
           tweaks={tweaks}
           processes={processes}
           cleanupAuthorized={cleanupAuthorized}
+          optirigState={optirigState}
           onOpenMobileSection={() => setActiveSection('mobile')}
+          onOpenOptiRigSection={() => setActiveSection('optirig')}
         />
       )}
 

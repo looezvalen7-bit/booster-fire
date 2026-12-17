@@ -1,5 +1,16 @@
 import {useMemo, useState} from 'react';
-import {Check, Copy, Download, RotateCcw, ShieldCheck, ShieldOff} from 'lucide-react';
+import {
+  ArrowRight,
+  Check,
+  Copy,
+  Download,
+  Flame,
+  Layers,
+  RotateCcw,
+  ShieldCheck,
+  ShieldOff,
+  Zap,
+} from 'lucide-react';
 import {
   BackgroundProcessItem,
   CleanupTarget,
@@ -7,6 +18,8 @@ import {
   GraphicQuality,
   SystemTweaks,
 } from '../types/optimizer';
+import {isNativePcDesktopApp, runPcScriptDirectly} from '../utils/desktopBridge';
+import {generateExtreme100PcCmd} from '../utils/extremeOptimizerGenerator';
 import {
   generatePcCmdInstaller,
   generatePcRestoreCmd,
@@ -24,6 +37,7 @@ interface PcOptimizerViewProps {
   onRequestCleanupPermission: () => void;
   onRevokeCleanupPermission: () => void;
   pcGames: GameProfile[];
+  onOpenOptiRig?: () => void;
 }
 
 const PC_PRESET_RES = [
@@ -57,12 +71,16 @@ export function PcOptimizerView({
   onRequestCleanupPermission,
   onRevokeCleanupPermission,
   pcGames,
+  onOpenOptiRig,
 }: PcOptimizerViewProps) {
+  const isDesktopApp = useMemo(() => isNativePcDesktopApp(), []);
   const [linkedGameId, setLinkedGameId] = useState<string>('');
   const [newProcName, setNewProcName] = useState('');
   const [newProcExe, setNewProcExe] = useState('');
   const [copiedCmd, setCopiedCmd] = useState(false);
   const [downloadedNote, setDownloadedNote] = useState<string | null>(null);
+  const [noteIsError, setNoteIsError] = useState(false);
+  const [isApplying, setIsApplying] = useState(false);
 
   const pcProcesses = processes.filter((p) => p.platform === 'pc');
   const pcCleanups = cleanups.filter((c) => c.platform === 'pc');
@@ -183,7 +201,78 @@ export function PcOptimizerView({
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
+    setNoteIsError(false);
     setDownloadedNote(note);
+  };
+
+  const handleApplyPc = async () => {
+    if (isDesktopApp) {
+      setIsApplying(true);
+      setNoteIsError(false);
+      setDownloadedNote('Aplicando ajustes en Windows...');
+      const res = await runPcScriptDirectly(cmdContent, true);
+      setIsApplying(false);
+      setNoteIsError(!res.ok);
+      setDownloadedNote(
+        res.ok
+          ? 'Listo: resolución, FPS, energía y limpieza aplicados directo en tu PC.'
+          : res.message,
+      );
+      return;
+    }
+    downloadFile(
+      cmdContent,
+      'BoosterFire-Aplicar-PC.cmd',
+      'Descargaste BoosterFire-Aplicar-PC.cmd. Abrilo con doble clic en tu PC para aplicar resolución, RAM, energía y limpieza al instante.',
+    );
+  };
+
+  const handleRestorePc = async () => {
+    const restoreScript = generatePcRestoreCmd();
+    if (isDesktopApp) {
+      setIsApplying(true);
+      setNoteIsError(false);
+      setDownloadedNote('Restaurando pantalla y energía original en Windows...');
+      const res = await runPcScriptDirectly(restoreScript, false);
+      setIsApplying(false);
+      setNoteIsError(!res.ok);
+      setDownloadedNote(
+        res.ok
+          ? 'Listo: pantalla y energía restaurados a valores originales.'
+          : res.message,
+      );
+      return;
+    }
+    downloadFile(
+      restoreScript,
+      'BoosterFire-Restaurar-PC.cmd',
+      'Descargaste BoosterFire-Restaurar-PC.cmd para volver tu pantalla y energía a los valores originales cuando quieras.',
+    );
+  };
+
+  const handleRunExtreme100 = async () => {
+    const extremeCmd = generateExtreme100PcCmd({tweaks, processes});
+    if (isDesktopApp) {
+      setIsApplying(true);
+      setNoteIsError(false);
+      setDownloadedNote(
+        'Ejecutando Modo Extremo 100% (cerrando apps en 2do plano, purgando RAM real y optimizando CPU/GPU/Red sin tocar la gráfica de Windows)...',
+      );
+      const res = await runPcScriptDirectly(extremeCmd, true);
+      setIsApplying(false);
+      setNoteIsError(!res.ok);
+      setDownloadedNote(
+        res.ok
+          ? '¡Modo Extremo 100% aplicado! RAM liberada al máximo, procesos pesados cerrados y gráfica de Windows 100% intacta.'
+          : res.message,
+      );
+      return;
+    }
+    downloadFile(
+      extremeCmd,
+      'BoosterFire-Extremo-100-PC.cmd',
+      'Descargaste BoosterFire-Extremo-100-PC.cmd. Abrilo con doble clic en tu PC: cierra procesos pesados, purga memoria RAM real (EmptyWorkingSet), limpia basura y lleva CPU/GPU/Red al 100% sin perder la gráfica de Windows.',
+    );
   };
 
   const handleCopy = async () => {
@@ -206,6 +295,38 @@ export function PcOptimizerView({
 
   return (
     <div className="space-y-6">
+      {/* Extreme 100% Optimization Banner (Preserves Windows Graphics) */}
+      <section className="rounded-xl border border-amber-500/40 bg-gradient-to-r from-[#111827] via-[#1B1520] to-[#111827] p-5 flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-start gap-3.5 min-w-0 max-w-2xl">
+          <div className="p-2.5 rounded-lg bg-amber-500/15 border border-amber-500/35 text-amber-400 shrink-0">
+            <Flame className="w-5 h-5" />
+          </div>
+          <div className="min-w-0">
+            <h2 className="font-display text-base font-semibold text-slate-50">
+              Modo Extremo 100% — Máxima RAM y rendimiento (Gráfica de Windows intacta)
+            </h2>
+            <p className="text-xs text-slate-300 mt-1 leading-relaxed">
+              Cierra procesos y apps que consumen RAM, ejecuta purga real de memoria (<span className="font-mono text-slate-200">EmptyWorkingSet</span>), desactiva servicios pesados, borra basura/cachés y lleva CPU, GPU y Red al 100% <span className="text-emerald-300 font-medium">sin tocar efectos visuales ni la gráfica de Windows</span>.
+            </p>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={() => void handleRunExtreme100()}
+          disabled={isApplying}
+          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-xs sm:text-sm font-semibold text-slate-950 transition-colors whitespace-nowrap shrink-0 disabled:opacity-50"
+        >
+          <Flame className="w-4 h-4 shrink-0" />
+          <span>
+            {isApplying
+              ? 'Optimizando al 100%...'
+              : isDesktopApp
+                ? 'Optimizar PC al 100% ahora'
+                : 'Descargar Extremo 100% (.cmd)'}
+          </span>
+        </button>
+      </section>
+
       {/* Quick profile bar */}
       <section className="rounded-xl border border-slate-800 bg-[#111827] p-5 flex flex-wrap items-center justify-between gap-4">
         <div>
@@ -247,6 +368,32 @@ export function PcOptimizerView({
           </button>
         </div>
       </section>
+
+      {onOpenOptiRig && (
+        <section className="rounded-xl border border-blue-500/35 bg-gradient-to-r from-[#111827] via-[#101A2E] to-[#111827] p-5 flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-start gap-3.5 min-w-0">
+            <div className="p-2.5 rounded-lg bg-blue-600/15 border border-blue-500/30 text-blue-400 shrink-0">
+              <Layers className="w-5 h-5" />
+            </div>
+            <div className="min-w-0">
+              <h2 className="font-display text-base font-semibold text-slate-50">
+                OptiRig — Suite avanzada de Windows (10 páginas)
+              </h2>
+              <p className="text-xs text-slate-300 mt-0.5 leading-relaxed">
+                Desactivá servicios que consumen RAM (buscador, antivirus), limpiá archivos del sistema, borrá apps secundarias (Edge, Calculadora, etc.), ganá espacio en disco con lista libre para borrar cualquier carpeta y optimizá inicio, red, CPU, GPU y privacidad.
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onOpenOptiRig}
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-xs sm:text-sm font-medium text-white transition-colors whitespace-nowrap shrink-0"
+          >
+            <span>Abrir OptiRig (10 págs)</span>
+            <ArrowRight className="w-4 h-4 shrink-0" />
+          </button>
+        </section>
+      )}
 
       {/* Resolution, FPS & Graphics Integration */}
       <section className="rounded-xl border border-slate-800 bg-[#111827]">
@@ -666,15 +813,25 @@ export function PcOptimizerView({
         </section>
       </div>
 
-      {/* Install / Download CMD */}
+      {/* Install / Apply PC */}
       <section className="rounded-xl border border-slate-800 bg-[#111827] overflow-hidden">
         <div className="flex flex-wrap items-center justify-between gap-4 px-5 py-4 border-b border-slate-800">
           <div>
             <h2 className="font-display text-base font-semibold text-slate-100">
-              Instalar CMD de optimización en PC
+              {isDesktopApp
+                ? 'Aplicar optimización directa en esta PC'
+                : 'Instalar CMD de optimización en PC'}
             </h2>
             <p className="text-xs text-slate-400 mt-0.5">
-              Descargá el archivo <span className="font-mono text-slate-300">BoosterFire-Aplicar-PC.cmd</span> y hacé doble clic para aplicar todos los ajustes elegidos.
+              {isDesktopApp ? (
+                <span>
+                  Aplicá todos los ajustes elegidos directamente en Windows sin descargar archivos extra.
+                </span>
+              ) : (
+                <span>
+                  Descargá el archivo <span className="font-mono text-slate-300">BoosterFire-Aplicar-PC.cmd</span> y hacé doble clic para aplicar todos los ajustes elegidos.
+                </span>
+              )}
             </p>
           </div>
 
@@ -695,58 +852,64 @@ export function PcOptimizerView({
               </select>
             )}
 
-            <button
-              type="button"
-              onClick={handleCopy}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-700 bg-slate-800/70 hover:bg-slate-800 text-xs font-medium text-slate-100 transition-colors whitespace-nowrap"
-            >
-              {copiedCmd ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-              <span>{copiedCmd ? 'Copiado' : 'Copiar'}</span>
-            </button>
+            {!isDesktopApp && (
+              <button
+                type="button"
+                onClick={handleCopy}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-700 bg-slate-800/70 hover:bg-slate-800 text-xs font-medium text-slate-100 transition-colors whitespace-nowrap"
+              >
+                {copiedCmd ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                <span>{copiedCmd ? 'Copiado' : 'Copiar'}</span>
+              </button>
+            )}
 
             <button
               type="button"
-              onClick={() =>
-                downloadFile(
-                  generatePcRestoreCmd(),
-                  'BoosterFire-Restaurar-PC.cmd',
-                  'Descargaste BoosterFire-Restaurar-PC.cmd para volver tu pantalla y energía a los valores originales cuando quieras.',
-                )
-              }
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-700 bg-slate-800/70 hover:bg-slate-800 text-xs font-medium text-slate-100 transition-colors whitespace-nowrap"
+              onClick={() => void handleRestorePc()}
+              disabled={isApplying}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-700 bg-slate-800/70 hover:bg-slate-800 text-xs font-medium text-slate-100 transition-colors whitespace-nowrap disabled:opacity-50"
             >
               <RotateCcw className="w-3.5 h-3.5" />
-              <span>Restaurador (.cmd)</span>
+              <span>{isDesktopApp ? 'Restaurar PC' : 'Restaurador (.cmd)'}</span>
             </button>
 
             <button
               type="button"
-              onClick={() =>
-                downloadFile(
-                  cmdContent,
-                  'BoosterFire-Aplicar-PC.cmd',
-                  'Descargaste BoosterFire-Aplicar-PC.cmd. Abrilo con doble clic en tu PC para aplicar resolución, RAM, energía y limpieza al instante.',
-                )
-              }
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs sm:text-sm font-medium text-white transition-colors whitespace-nowrap"
+              onClick={() => void handleApplyPc()}
+              disabled={isApplying}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs sm:text-sm font-medium text-white transition-colors whitespace-nowrap disabled:opacity-50"
             >
-              <Download className="w-4 h-4" />
-              <span>Instalar CMD (.cmd)</span>
+              {isDesktopApp ? <Zap className="w-4 h-4" /> : <Download className="w-4 h-4" />}
+              <span>
+                {isApplying
+                  ? 'Aplicando...'
+                  : isDesktopApp
+                    ? 'Aplicar ahora en PC'
+                    : 'Instalar CMD (.cmd)'}
+              </span>
             </button>
           </div>
         </div>
 
         {downloadedNote && (
-          <div className="mx-5 mt-4 p-3.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 text-xs text-emerald-200">
+          <div
+            className={`mx-5 mt-4 p-3.5 rounded-lg border text-xs ${
+              noteIsError
+                ? 'border-rose-500/30 bg-rose-500/10 text-rose-200'
+                : 'border-emerald-500/30 bg-emerald-500/10 text-emerald-200'
+            }`}
+          >
             {downloadedNote}
           </div>
         )}
 
-        <div className="p-5 bg-[#090D15]">
-          <pre className="text-xs font-mono text-slate-300 leading-relaxed overflow-x-auto max-h-64 whitespace-pre">
-            {cmdContent}
-          </pre>
-        </div>
+        {!isDesktopApp && (
+          <div className="p-5 bg-[#090D15]">
+            <pre className="text-xs font-mono text-slate-300 leading-relaxed overflow-x-auto max-h-64 whitespace-pre">
+              {cmdContent}
+            </pre>
+          </div>
+        )}
       </section>
     </div>
   );

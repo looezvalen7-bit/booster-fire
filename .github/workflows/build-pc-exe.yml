@@ -1,0 +1,39 @@
+name: Build BoosterFire Windows PC EXE
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-pc-exe:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install web dependencies and build standalone bundle
+        shell: bash
+        run: |
+          npm install --legacy-peer-deps
+          DESKTOP_BUILD=true npm run build
+
+      - name: Install Electron packager and build BoosterFire-PC.exe
+        shell: bash
+        run: |
+          npm install --no-save --legacy-peer-deps electron@33.2.1 electron-builder@25.1.8
+          node pc-desktop/prepare-electron-build.cjs
+          npx electron-builder --win portable --x64 --publish never
+
+      - name: Upload Windows EXE Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: BoosterFire-PC-EXE
+          path: release-pc/BoosterFire-PC.exe
+          if-no-files-found: error

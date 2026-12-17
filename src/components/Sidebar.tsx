@@ -1,4 +1,4 @@
-import {Activity, Download, Gamepad2, Laptop, Smartphone} from 'lucide-react';
+import {Activity, Download, Gamepad2, Laptop, Layers, Smartphone} from 'lucide-react';
 import {NavSection} from '../types/optimizer';
 
 interface SidebarProps {
@@ -13,6 +13,7 @@ interface SidebarProps {
 
 const NAV_ITEMS: {id: NavSection; label: string; icon: typeof Laptop}[] = [
   {id: 'pc', label: 'Optimizar PC', icon: Laptop},
+  {id: 'optirig', label: 'OptiRig (10 págs)', icon: Layers},
   {id: 'mobile', label: 'Optimizar Celular', icon: Smartphone},
   {id: 'games', label: 'Mis juegos', icon: Gamepad2},
   {id: 'diagnostics', label: 'Diagnóstico y FPS', icon: Activity},
